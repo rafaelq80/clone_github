@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Git & GitHub — Clonagem de Repositório</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@300;400;500;700;900&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg:       #0d1117;
+    --surface:  #161b22;
+    --border:   #30363d;
+    --git:      #f05032;
+    --git-dim:  #8b2a18;
+    --gh:       #ffffff;
+    --accent:   #58a6ff;
+    --green:    #3fb950;
+    --text:     #e6edf3;
+    --muted:    #8b949e;
+    --code-bg:  #0d1117;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(13,17,23,.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 60px;
+  }
+  .nav-brand {
+    display: flex; align-items: center; gap: .6rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700; font-size: 1rem;
+    color: var(--text); text-decoration: none;
+  }
+  .nav-brand span { color: var(--git); }
+  nav ul {
+    list-style: none; display: flex; gap: 2rem;
+  }
+  nav ul a {
+    color: var(--muted); text-decoration: none;
+    font-size: .875rem; font-weight: 500;
+    transition: color .2s;
+  }
+  nav ul a:hover { color: var(--text); }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 92vh;
+    display: grid; place-items: center;
+    text-align: center;
+    padding: 6rem 2rem 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% -10%, rgba(240,80,50,.18) 0%, transparent 70%),
+      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(88,166,255,.10) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .hero-logos {
+    display: flex; align-items: center; justify-content: center;
+    gap: 2rem; margin-bottom: 3rem;
+  }
+  .hero-logos img {
+    height: 80px; width: auto;
+    filter: drop-shadow(0 0 24px rgba(240,80,50,.5));
+  }
+  .hero-logos .divider {
+    width: 2px; height: 64px;
+    background: var(--border);
+    border-radius: 1px;
+  }
+  .hero-logos .gh-logo {
+    filter: drop-shadow(0 0 24px rgba(255,255,255,.25));
+  }
+
+  .hero-tag {
+    display: inline-block;
+    background: rgba(240,80,50,.12);
+    border: 1px solid rgba(240,80,50,.3);
+    color: var(--git);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .75rem;
+    padding: .3rem .9rem;
+    border-radius: 999px;
+    letter-spacing: .08em;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.4rem, 6vw, 5rem);
+    font-weight: 900;
+    line-height: 1.08;
+    letter-spacing: -.03em;
+    max-width: 820px;
+    margin: 0 auto 1.5rem;
+  }
+  .hero h1 em {
+    font-style: normal;
+    color: var(--git);
+  }
+
+  .hero p {
+    color: var(--muted);
+    font-size: 1.15rem;
+    max-width: 560px;
+    margin: 0 auto 2.5rem;
+    font-weight: 300;
+  }
+
+  .hero-cta {
+    display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;
+  }
+  .btn {
+    display: inline-flex; align-items: center; gap: .5rem;
+    padding: .75rem 1.75rem;
+    border-radius: 8px;
+    font-weight: 600; font-size: .95rem;
+    text-decoration: none;
+    transition: all .2s;
+    cursor: pointer; border: none;
+  }
+  .btn-primary {
+    background: var(--git);
+    color: #fff;
+  }
+  .btn-primary:hover { background: #d9432a; transform: translateY(-2px); }
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .btn-outline:hover { border-color: var(--muted); transform: translateY(-2px); }
+
+  .scroll-hint {
+    position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: .4rem;
+    color: var(--muted); font-size: .75rem;
+    animation: bounce 2s infinite;
+  }
+  @keyframes bounce {
+    0%,100% { transform: translateX(-50%) translateY(0); }
+    50%      { transform: translateX(-50%) translateY(8px); }
+  }
+
+  /* ── SECTIONS ── */
+  section { padding: 6rem 2rem; }
+  .container { max-width: 1040px; margin: 0 auto; }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .75rem; letter-spacing: .1em;
+    color: var(--git);
+    text-transform: uppercase;
+    margin-bottom: .75rem;
+  }
+  .section-title {
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    font-weight: 800;
+    letter-spacing: -.025em;
+    line-height: 1.15;
+    margin-bottom: 1rem;
+  }
+  .section-sub {
+    color: var(--muted); font-size: 1.05rem;
+    max-width: 600px;
+    margin-bottom: 3.5rem;
+  }
+
+  /* ── CARDS ── */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.25rem;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.75rem;
+    transition: border-color .2s, transform .2s;
+  }
+  .card:hover { border-color: var(--git); transform: translateY(-4px); }
+  .card-icon {
+    font-size: 1.8rem; margin-bottom: 1rem;
+  }
+  .card h3 {
+    font-size: 1.1rem; font-weight: 700; margin-bottom: .5rem;
+  }
+  .card p { color: var(--muted); font-size: .9rem; }
+
+  /* ── STEPS ── */
+  .steps { counter-reset: steps; display: flex; flex-direction: column; gap: 0; }
+  .step {
+    display: grid;
+    grid-template-columns: 56px 1fr;
+    gap: 1.5rem;
+    padding-bottom: 2.5rem;
+    position: relative;
+  }
+  .step:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 27px; top: 56px;
+    width: 2px; height: calc(100% - 56px);
+    background: var(--border);
+  }
+  .step-num {
+    width: 56px; height: 56px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 2px solid var(--git);
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700; font-size: 1.1rem;
+    color: var(--git);
+    flex-shrink: 0;
+    position: relative; z-index: 1;
+  }
+  .step-content h3 {
+    font-size: 1.2rem; font-weight: 700;
+    margin-bottom: .5rem; margin-top: .75rem;
+  }
+  .step-content p { color: var(--muted); font-size: .95rem; margin-bottom: 1rem; }
+
+  /* ── CODE BLOCK ── */
+  .code-block {
+    background: #010409;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: .5rem 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .875rem;
+  }
+  .code-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: .6rem 1rem;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .code-dots { display: flex; gap: 6px; }
+  .code-dots span {
+    width: 12px; height: 12px; border-radius: 50%;
+  }
+  .dot-r { background: #ff5f57; }
+  .dot-y { background: #febc2e; }
+  .dot-g { background: #28c840; }
+  .code-lang { color: var(--muted); font-size: .75rem; }
+  .code-body { padding: 1.25rem 1.5rem; overflow-x: auto; }
+  .code-body pre { white-space: pre; }
+  .token-p  { color: #79c0ff; }   /* prompt / keyword */
+  .token-c  { color: var(--git); } /* command */
+  .token-s  { color: #a5d6ff; }   /* string / path */
+  .token-f  { color: var(--green);}/* flag */
+  .token-cm { color: var(--muted);}/* comment */
+
+  /* ── COMPARISON TABLE ── */
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%; border-collapse: collapse;
+    font-size: .9rem;
+  }
+  thead th {
+    background: var(--surface);
+    padding: .9rem 1.2rem;
+    text-align: left; font-weight: 600;
+    border-bottom: 1px solid var(--border);
+  }
+  thead th:first-child { border-radius: 10px 0 0 0; }
+  thead th:last-child  { border-radius: 0 10px 0 0; }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background .15s; }
+  tbody tr:hover { background: rgba(255,255,255,.03); }
+  tbody td { padding: .9rem 1.2rem; color: var(--muted); }
+  tbody td:first-child { color: var(--text); font-weight: 500; }
+  .badge {
+    display: inline-block;
+    padding: .2rem .65rem; border-radius: 999px;
+    font-size: .75rem; font-weight: 600;
+  }
+  .badge-git { background: rgba(240,80,50,.15); color: var(--git); }
+  .badge-gh  { background: rgba(88,166,255,.15); color: var(--accent); }
+
+  /* ── DIAGRAM ── */
+  .diagram {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2.5rem 2rem;
+    display: flex; align-items: center; justify-content: center;
+    gap: 1rem; flex-wrap: wrap;
+  }
+  .dia-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.2rem 1.6rem;
+    text-align: center; min-width: 140px;
+  }
+  .dia-box .dia-icon { font-size: 2rem; margin-bottom: .4rem; }
+  .dia-box h4 { font-size: .9rem; font-weight: 700; margin-bottom: .2rem; }
+  .dia-box p  { font-size: .75rem; color: var(--muted); }
+  .dia-arrow {
+    font-size: 1.5rem; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .dia-arrow span { font-size: .7rem; color: var(--git); font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+
+  /* ── TIPS ── */
+  .tips { display: flex; flex-direction: column; gap: 1rem; }
+  .tip {
+    display: flex; gap: 1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--git);
+    border-radius: 0 10px 10px 0;
+    padding: 1.2rem 1.5rem;
+  }
+  .tip-icon { font-size: 1.4rem; flex-shrink: 0; }
+  .tip h4 { font-size: 1rem; font-weight: 700; margin-bottom: .3rem; }
+  .tip p  { font-size: .9rem; color: var(--muted); }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 3rem 2rem;
+    text-align: center;
+    color: var(--muted);
+    font-size: .875rem;
+  }
+  footer strong { color: var(--text); }
+  footer .footer-logos {
+    display: flex; justify-content: center; align-items: center; gap: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  footer .footer-logos img { height: 32px; width: auto; opacity: .6; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 600px) {
+    nav ul { display: none; }
+    .hero h1 { font-size: 2.2rem; }
+    .step { grid-template-columns: 44px 1fr; }
+    .step-num { width: 44px; height: 44px; font-size: .9rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-brand" href="#">
+    <!-- Git Logo inline SVG -->
+    <svg width="22" height="22" viewBox="0 0 92 92" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M90.155 41.965 50.036 1.847a6.053 6.053 0 0 0-8.562 0l-8.531 8.53 10.8 10.8a7.198 7.198 0 0 1 7.43 1.73 7.21 7.21 0 0 1 1.72 7.475l10.406 10.406a7.198 7.198 0 0 1 7.476 1.72 7.227 7.227 0 0 1 0 10.227 7.232 7.232 0 0 1-10.23 0 7.236 7.236 0 0 1-1.568-7.924L50.59 34.926v25.96a7.176 7.176 0 0 1 1.902 1.253 7.227 7.227 0 0 1 0 10.226 7.232 7.232 0 0 1-10.23 0 7.227 7.227 0 0 1 0-10.226 7.21 7.21 0 0 1 2.361-1.543V34.498a7.196 7.196 0 0 1-2.361-1.542 7.245 7.245 0 0 1-1.556-7.959L30.302 14.594 1.845 43.052a6.054 6.054 0 0 0 0 8.562l40.12 40.117a6.053 6.053 0 0 0 8.562 0l39.628-39.629a6.053 6.053 0 0 0 0-8.137z" fill="#F05032"/>
+    </svg>
+    <span>git</span> clone
+  </a>
+  <ul>
+    <li><a href="#conceitos">Conceitos</a></li>
+    <li><a href="#passo-a-passo">Passo a Passo</a></li>
+    <li><a href="#comandos">Comandos</a></li>
+    <li><a href="#dicas">Dicas</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div>
+    <div class="hero-logos">
+      <!-- Git Logo -->
+      <svg width="80" height="80" viewBox="0 0 92 92" xmlns="http://www.w3.org/2000/svg">
+        <path d="M90.155 41.965 50.036 1.847a6.053 6.053 0 0 0-8.562 0l-8.531 8.53 10.8 10.8a7.198 7.198 0 0 1 7.43 1.73 7.21 7.21 0 0 1 1.72 7.475l10.406 10.406a7.198 7.198 0 0 1 7.476 1.72 7.227 7.227 0 0 1 0 10.227 7.232 7.232 0 0 1-10.23 0 7.236 7.236 0 0 1-1.568-7.924L50.59 34.926v25.96a7.176 7.176 0 0 1 1.902 1.253 7.227 7.227 0 0 1 0 10.226 7.232 7.232 0 0 1-10.23 0 7.227 7.227 0 0 1 0-10.226 7.21 7.21 0 0 1 2.361-1.543V34.498a7.196 7.196 0 0 1-2.361-1.542 7.245 7.245 0 0 1-1.556-7.959L30.302 14.594 1.845 43.052a6.054 6.054 0 0 0 0 8.562l40.12 40.117a6.053 6.053 0 0 0 8.562 0l39.628-39.629a6.053 6.053 0 0 0 0-8.137z" fill="#F05032"/>
+      </svg>
+      <div class="divider"></div>
+      <!-- GitHub Octocat Logo -->
+      <svg class="gh-logo" width="80" height="80" viewBox="0 0 98 96" xmlns="http://www.w3.org/2000/svg">
+        <path fill-rule="evenodd" clip-rule="evenodd" d="M48.854 0C21.839 0 0 22 0 49.217c0 21.756 13.993 40.172 33.405 46.69 2.427.49 3.316-1.059 3.316-2.362 0-1.141-.08-5.052-.08-9.127-13.59 2.934-16.42-5.867-16.42-5.867-2.184-5.704-5.42-7.17-5.42-7.17-4.448-3.015.324-3.015.324-3.015 4.934.326 7.523 5.052 7.523 5.052 4.367 7.496 11.404 5.378 14.235 4.074.404-3.178 1.699-5.378 3.074-6.6-10.839-1.141-22.243-5.378-22.243-24.283 0-5.378 1.94-9.778 5.014-13.2-.485-1.222-2.184-6.275.486-13.038 0 0 4.125-1.304 13.426 5.052a46.97 46.97 0 0 1 12.214-1.63c4.125 0 8.33.571 12.213 1.63 9.302-6.356 13.427-5.052 13.427-5.052 2.67 6.763.97 11.816.485 13.038 3.155 3.422 5.015 7.822 5.015 13.2 0 18.905-11.404 23.06-22.324 24.283 1.78 1.548 3.316 4.481 3.316 9.126 0 6.6-.08 11.897-.08 13.526 0 1.304.89 2.853 3.316 2.364 19.412-6.52 33.405-24.935 33.405-46.691C97.707 22 75.788 0 48.854 0z" fill="#fff"/>
+      </svg>
+    </div>
+
+    <div class="hero-tag">$ git clone</div>
+
+    <h1>Clone, Contribua e<br><em>Colabore</em> com Git &amp; GitHub</h1>
+    <p>Aprenda a clonar repositórios remotos, entender a estrutura do Git e começar a trabalhar em projetos reais.</p>
+
+    <div class="hero-cta">
+      <a href="#passo-a-passo" class="btn btn-primary">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        Começar agora
+      </a>
+      <a href="#conceitos" class="btn btn-outline">
+        📖 Ver conceitos
+      </a>
+    </div>
+  </div>
+  <div class="scroll-hint">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+    scroll
+  </div>
+</section>
+
+<!-- CONCEITOS -->
+<section id="conceitos" style="background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+  <div class="container">
+    <div class="section-label">// conceitos básicos</div>
+    <h2 class="section-title">O que é Git e GitHub?</h2>
+    <p class="section-sub">Antes de clonar, entenda as ferramentas que fazem tudo funcionar.</p>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-icon">
+          <svg width="36" height="36" viewBox="0 0 92 92" xmlns="http://www.w3.org/2000/svg">
+            <path d="M90.155 41.965 50.036 1.847a6.053 6.053 0 0 0-8.562 0l-8.531 8.53 10.8 10.8a7.198 7.198 0 0 1 7.43 1.73 7.21 7.21 0 0 1 1.72 7.475l10.406 10.406a7.198 7.198 0 0 1 7.476 1.72 7.227 7.227 0 0 1 0 10.227 7.232 7.232 0 0 1-10.23 0 7.236 7.236 0 0 1-1.568-7.924L50.59 34.926v25.96a7.176 7.176 0 0 1 1.902 1.253 7.227 7.227 0 0 1 0 10.226 7.232 7.232 0 0 1-10.23 0 7.227 7.227 0 0 1 0-10.226 7.21 7.21 0 0 1 2.361-1.543V34.498a7.196 7.196 0 0 1-2.361-1.542 7.245 7.245 0 0 1-1.556-7.959L30.302 14.594 1.845 43.052a6.054 6.054 0 0 0 0 8.562l40.12 40.117a6.053 6.053 0 0 0 8.562 0l39.628-39.629a6.053 6.053 0 0 0 0-8.137z" fill="#F05032"/>
+          </svg>
+        </div>
+        <h3>Git</h3>
+        <p>Sistema de controle de versão distribuído. Registra o histórico completo de alterações do seu projeto localmente, sem depender de um servidor central.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">
+          <svg width="36" height="36" viewBox="0 0 98 96" xmlns="http://www.w3.org/2000/svg">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M48.854 0C21.839 0 0 22 0 49.217c0 21.756 13.993 40.172 33.405 46.69 2.427.49 3.316-1.059 3.316-2.362 0-1.141-.08-5.052-.08-9.127-13.59 2.934-16.42-5.867-16.42-5.867-2.184-5.704-5.42-7.17-5.42-7.17-4.448-3.015.324-3.015.324-3.015 4.934.326 7.523 5.052 7.523 5.052 4.367 7.496 11.404 5.378 14.235 4.074.404-3.178 1.699-5.378 3.074-6.6-10.839-1.141-22.243-5.378-22.243-24.283 0-5.378 1.94-9.778 5.014-13.2-.485-1.222-2.184-6.275.486-13.038 0 0 4.125-1.304 13.426 5.052a46.97 46.97 0 0 1 12.214-1.63c4.125 0 8.33.571 12.213 1.63 9.302-6.356 13.427-5.052 13.427-5.052 2.67 6.763.97 11.816.485 13.038 3.155 3.422 5.015 7.822 5.015 13.2 0 18.905-11.404 23.06-22.324 24.283 1.78 1.548 3.316 4.481 3.316 9.126 0 6.6-.08 11.897-.08 13.526 0 1.304.89 2.853 3.316 2.364 19.412-6.52 33.405-24.935 33.405-46.691C97.707 22 75.788 0 48.854 0z" fill="#e6edf3"/>
+          </svg>
+        </div>
+        <h3>GitHub</h3>
+        <p>Plataforma de hospedagem de repositórios Git na nuvem. Adiciona colaboração, pull requests, issues e integração contínua ao fluxo do Git.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📦</div>
+        <h3>Repositório</h3>
+        <p>Pasta do projeto gerenciada pelo Git. Contém todos os arquivos, histórico de commits e branches do projeto.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🔁</div>
+        <h3>Clone</h3>
+        <p>Cópia completa de um repositório remoto para sua máquina local, incluindo todo o histórico de commits e branches.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🌿</div>
+        <h3>Branch</h3>
+        <p>Linha de desenvolvimento independente. Permite trabalhar em funcionalidades sem afetar o código principal na branch <code style="color:var(--git)">main</code>.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📡</div>
+        <h3>Remote</h3>
+        <p>Referência a um repositório hospedado remotamente. Por padrão, <code style="color:var(--git)">origin</code> aponta para o endereço de onde você clonou.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DIAGRAMA -->
+<section>
+  <div class="container">
+    <div class="section-label">// como funciona</div>
+    <h2 class="section-title">Fluxo da Clonagem</h2>
+    <p class="section-sub">O que acontece quando você executa <code style="color:var(--git); font-family:'JetBrains Mono',monospace">git clone</code>.</p>
+
+    <div class="diagram">
+      <div class="dia-box">
+        <div class="dia-icon">
+          <svg width="40" height="40" viewBox="0 0 98 96" xmlns="http://www.w3.org/2000/svg">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M48.854 0C21.839 0 0 22 0 49.217c0 21.756 13.993 40.172 33.405 46.69 2.427.49 3.316-1.059 3.316-2.362 0-1.141-.08-5.052-.08-9.127-13.59 2.934-16.42-5.867-16.42-5.867-2.184-5.704-5.42-7.17-5.42-7.17-4.448-3.015.324-3.015.324-3.015 4.934.326 7.523 5.052 7.523 5.052 4.367 7.496 11.404 5.378 14.235 4.074.404-3.178 1.699-5.378 3.074-6.6-10.839-1.141-22.243-5.378-22.243-24.283 0-5.378 1.94-9.778 5.014-13.2-.485-1.222-2.184-6.275.486-13.038 0 0 4.125-1.304 13.426 5.052a46.97 46.97 0 0 1 12.214-1.63c4.125 0 8.33.571 12.213 1.63 9.302-6.356 13.427-5.052 13.427-5.052 2.67 6.763.97 11.816.485 13.038 3.155 3.422 5.015 7.822 5.015 13.2 0 18.905-11.404 23.06-22.324 24.283 1.78 1.548 3.316 4.481 3.316 9.126 0 6.6-.08 11.897-.08 13.526 0 1.304.89 2.853 3.316 2.364 19.412-6.52 33.405-24.935 33.405-46.691C97.707 22 75.788 0 48.854 0z" fill="#e6edf3"/>
+          </svg>
+        </div>
+        <h4>GitHub</h4>
+        <p>Repositório remoto<br/>(origin)</p>
+      </div>
+      <div class="dia-arrow">
+        <svg width="48" height="20" viewBox="0 0 48 20"><path d="M0 10 H40 M32 4 L40 10 L32 16" stroke="#f05032" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>git clone</span>
+      </div>
+      <div class="dia-box">
+        <div class="dia-icon">💻</div>
+        <h4>Máquina Local</h4>
+        <p>Repositório local<br/>completo + histórico</p>
+      </div>
+      <div class="dia-arrow" style="display:flex;flex-direction:column;gap:8px;align-items:center;">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+          <svg width="48" height="20" viewBox="0 0 48 20"><path d="M0 10 H40 M32 4 L40 10 L32 16" stroke="#58a6ff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span style="color:var(--accent);font-size:.7rem;font-family:'JetBrains Mono',monospace">git push</span>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+          <svg width="48" height="20" viewBox="0 0 48 20" style="transform:scaleX(-1)"><path d="M0 10 H40 M32 4 L40 10 L32 16" stroke="#3fb950" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span style="color:var(--green);font-size:.7rem;font-family:'JetBrains Mono',monospace">git pull</span>
+        </div>
+      </div>
+      <div class="dia-box" style="border-color:var(--git)">
+        <div class="dia-icon">🛠️</div>
+        <h4>Working Dir</h4>
+        <p>Onde você edita<br/>e desenvolve</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PASSO A PASSO -->
+<section id="passo-a-passo" style="background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+  <div class="container">
+    <div class="section-label">// tutorial</div>
+    <h2 class="section-title">Passo a Passo para Clonar</h2>
+    <p class="section-sub">Do zero à cópia local funcionando — em 5 passos.</p>
+
+    <div class="steps">
+
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <h3>Encontre o repositório no GitHub</h3>
+          <p>Acesse <strong>github.com</strong>, navegue até o repositório desejado e clique no botão verde <strong>"Code"</strong>.</p>
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-dots"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span></div>
+              <span class="code-lang">URL do repositório</span>
+            </div>
+            <div class="code-body"><pre><span class="token-cm"># Copie a URL HTTPS ou SSH do repositório</span>
+<span class="token-s">https://github.com/usuario/nome-do-repo.git</span>
+<span class="token-cm"># ou via SSH (recomendado para contribuição)</span>
+<span class="token-s">git@github.com:usuario/nome-do-repo.git</span></pre></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <h3>Abra o terminal</h3>
+          <p>Navegue até a pasta onde deseja criar o clone do projeto.</p>
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-dots"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span></div>
+              <span class="code-lang">bash / zsh</span>
+            </div>
+            <div class="code-body"><pre><span class="token-cm"># Vá para a pasta desejada</span>
+<span class="token-p">$</span> <span class="token-c">cd</span> <span class="token-s">~/projetos</span>
+
+<span class="token-cm"># Confirme onde você está</span>
+<span class="token-p">$</span> <span class="token-c">pwd</span>
+<span class="token-s">/home/usuario/projetos</span></pre></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <h3>Execute o git clone</h3>
+          <p>O comando baixa o repositório completo com todo o histórico de commits.</p>
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-dots"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span></div>
+              <span class="code-lang">bash</span>
+            </div>
+            <div class="code-body"><pre><span class="token-cm"># Clonagem padrão</span>
+<span class="token-p">$</span> <span class="token-c">git clone</span> <span class="token-s">https://github.com/usuario/repo.git</span>
+
+<span class="token-cm"># Com nome de pasta personalizado</span>
+<span class="token-p">$</span> <span class="token-c">git clone</span> <span class="token-s">https://github.com/usuario/repo.git</span> <span class="token-s">meu-projeto</span>
+
+<span class="token-cm"># Clonar apenas a branch main</span>
+<span class="token-p">$</span> <span class="token-c">git clone</span> <span class="token-f">--branch</span> <span class="token-s">main</span> <span class="token-f">--single-branch</span> <span class="token-s">https://github.com/usuario/repo.git</span></pre></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <h3>Acesse o repositório clonado</h3>
+          <p>Após o clone, entre na pasta criada e confirme que tudo foi baixado corretamente.</p>
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-dots"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span></div>
+              <span class="code-lang">bash</span>
+            </div>
+            <div class="code-body"><pre><span class="token-cm"># Entre na pasta</span>
+<span class="token-p">$</span> <span class="token-c">cd</span> <span class="token-s">repo</span>
+
+<span class="token-cm"># Verifique os arquivos</span>
+<span class="token-p">$</span> <span class="token-c">ls</span> <span class="token-f">-la</span>
+
+<span class="token-cm"># Veja o remote configurado</span>
+<span class="token-p">$</span> <span class="token-c">git remote</span> <span class="token-f">-v</span>
+<span class="token-s">origin  https://github.com/usuario/repo.git (fetch)</span>
+<span class="token-s">origin  https://github.com/usuario/repo.git (push)</span></pre></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">5</div>
+        <div class="step-content">
+          <h3>Verifique o status do repositório</h3>
+          <p>Use os comandos abaixo para inspecionar o estado atual e o histórico do projeto.</p>
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-dots"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span></div>
+              <span class="code-lang">bash</span>
+            </div>
+            <div class="code-body"><pre><span class="token-cm"># Status dos arquivos</span>
+<span class="token-p">$</span> <span class="token-c">git status</span>
+<span class="token-s">On branch main</span>
+<span class="token-s">Your branch is up to date with 'origin/main'.</span>
+<span class="token-s">nothing to commit, working tree clean</span>
+
+<span class="token-cm"># Histórico de commits</span>
+<span class="token-p">$</span> <span class="token-c">git log</span> <span class="token-f">--oneline</span>
+<span class="token-s">a3f1c2d feat: adiciona componente de login</span>
+<span class="token-s">9b2e8af fix: corrige bug no formulário</span>
+<span class="token-s">f4a7d1e docs: atualiza README</span></pre></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- TABELA DE COMANDOS -->
+<section id="comandos">
+  <div class="container">
+    <div class="section-label">// referência</div>
+    <h2 class="section-title">Comandos Essenciais</h2>
+    <p class="section-sub">Guia rápido dos comandos Git mais usados no dia a dia.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Comando</th>
+            <th>O que faz</th>
+            <th>Ferramenta</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code style="color:var(--git);font-family:'JetBrains Mono',monospace">git clone &lt;url&gt;</code></td>
+            <td>Clona um repositório remoto para a máquina local</td>
+            <td><span class="badge badge-git">Git</span></td>
+          </tr>
+          <tr>
+            <td><code style="color:var(--git);font-family:'JetBrains Mono',monospace">git status</code></td>
+            <td>Exibe o estado dos arquivos no diretório de trabalho</td>
+            <td><span class="badge badge-git">Git</span></td>
+          </tr>
+          <tr>
+            <td><code style="color:var(--git);font-family:'JetBrains Mono',monospace">git pull</code></td>
+            <td>Baixa e integra mudanças do repositório remoto</td>
+            <td><span class="badge badge-git">Git</span></td>
+          </tr>
+          <tr>
+            <td><code style="color:var(--git);font-family:'JetBrains Mono',monospace">git push</code></td>
+            <td>Envia commits locais para o repositório remoto</td>
+            <td><span class="badge badge-git">Git</span></td>
+          </tr>
+          <tr>
+            <td><code style="color:var(--git);font-family:'JetBrains Mono',monospace">git branch</code></td>
+            <td>Lista, cria ou deleta branches</td>
+            <td><span class="badge badge-git">Git</span></td>
+          </tr>
+          <tr>
+            <td><code style="color:var(--git);font-family:'JetBrains Mono',monospace">git checkout -b &lt;nome&gt;</code></td>
+            <td>Cria e muda para uma nova branch</td>
+            <td><span class="badge badge-git">Git</span></td>
+          </tr>
+          <tr>
+            <td><code style="color:var(--git);font-family:'JetBrains Mono',monospace">git add .</code></td>
+            <td>Adiciona todos os arquivos modificados ao stage</td>
+            <td><span class="badge badge-git">Git</span></td>
+          </tr>
+          <tr>
+            <td><code style="color:var(--git);font-family:'JetBrains Mono',monospace">git commit -m "msg"</code></td>
+            <td>Registra as mudanças com uma mensagem descritiva</td>
+            <td><span class="badge badge-git">Git</span></td>
+          </tr>
+          <tr>
+            <td><code style="color:var(--accent);font-family:'JetBrains Mono',monospace">gh repo clone &lt;repo&gt;</code></td>
+            <td>Clona via CLI oficial do GitHub</td>
+            <td><span class="badge badge-gh">GitHub CLI</span></td>
+          </tr>
+          <tr>
+            <td><code style="color:var(--accent);font-family:'JetBrains Mono',monospace">gh pr create</code></td>
+            <td>Cria um Pull Request pelo terminal</td>
+            <td><span class="badge badge-gh">GitHub CLI</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- DICAS -->
+<section id="dicas" style="background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+  <div class="container">
+    <div class="section-label">// boas práticas</div>
+    <h2 class="section-title">Dicas Importantes</h2>
+    <p class="section-sub">Erros comuns e como evitá-los na clonagem e uso do Git.</p>
+
+    <div class="tips">
+      <div class="tip">
+        <div class="tip-icon">🔑</div>
+        <div>
+          <h4>Use SSH para contribuição</h4>
+          <p>Para repositórios que você irá modificar e enviar alterações, prefira a URL SSH (<code style="color:var(--git);font-family:'JetBrains Mono',monospace">git@github.com:...</code>) em vez de HTTPS. Você evita digitar senha a cada push e a autenticação é mais segura.</p>
+        </div>
+      </div>
+      <div class="tip">
+        <div class="tip-icon">🌿</div>
+        <div>
+          <h4>Nunca trabalhe direto na main</h4>
+          <p>Sempre crie uma branch específica para sua funcionalidade ou correção. Use <code style="color:var(--git);font-family:'JetBrains Mono',monospace">git checkout -b feature/nome-da-feature</code>. Isso mantém a main estável e facilita revisões de código.</p>
+        </div>
+      </div>
+      <div class="tip">
+        <div class="tip-icon">📥</div>
+        <div>
+          <h4>Mantenha o repositório atualizado</h4>
+          <p>Antes de começar a trabalhar, execute <code style="color:var(--git);font-family:'JetBrains Mono',monospace">git pull origin main</code> para garantir que você tem as últimas alterações e evitar conflitos de merge desnecessários.</p>
+        </div>
+      </div>
+      <div class="tip">
+        <div class="tip-icon">📝</div>
+        <div>
+          <h4>Escreva mensagens de commit claras</h4>
+          <p>Siga o padrão <strong>Conventional Commits</strong>: <code style="color:var(--git);font-family:'JetBrains Mono',monospace">feat: adiciona login</code>, <code style="color:var(--git);font-family:'JetBrains Mono',monospace">fix: corrige validação</code>. Isso facilita a geração de changelogs e a leitura do histórico.</p>
+        </div>
+      </div>
+      <div class="tip">
+        <div class="tip-icon">🚫</div>
+        <div>
+          <h4>Use .gitignore corretamente</h4>
+          <p>Nunca versionize arquivos sensíveis como <code style="color:var(--git);font-family:'JetBrains Mono',monospace">.env</code>, <code style="color:var(--git);font-family:'JetBrains Mono',monospace">node_modules/</code> ou chaves de API. Configure o <code style="color:var(--git);font-family:'JetBrains Mono',monospace">.gitignore</code> antes do primeiro commit.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logos">
+    <svg width="36" height="36" viewBox="0 0 92 92" xmlns="http://www.w3.org/2000/svg">
+      <path d="M90.155 41.965 50.036 1.847a6.053 6.053 0 0 0-8.562 0l-8.531 8.53 10.8 10.8a7.198 7.198 0 0 1 7.43 1.73 7.21 7.21 0 0 1 1.72 7.475l10.406 10.406a7.198 7.198 0 0 1 7.476 1.72 7.227 7.227 0 0 1 0 10.227 7.232 7.232 0 0 1-10.23 0 7.236 7.236 0 0 1-1.568-7.924L50.59 34.926v25.96a7.176 7.176 0 0 1 1.902 1.253 7.227 7.227 0 0 1 0 10.226 7.232 7.232 0 0 1-10.23 0 7.227 7.227 0 0 1 0-10.226 7.21 7.21 0 0 1 2.361-1.543V34.498a7.196 7.196 0 0 1-2.361-1.542 7.245 7.245 0 0 1-1.556-7.959L30.302 14.594 1.845 43.052a6.054 6.054 0 0 0 0 8.562l40.12 40.117a6.053 6.053 0 0 0 8.562 0l39.628-39.629a6.053 6.053 0 0 0 0-8.137z" fill="#F05032"/>
+    </svg>
+    <svg width="36" height="36" viewBox="0 0 98 96" xmlns="http://www.w3.org/2000/svg">
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M48.854 0C21.839 0 0 22 0 49.217c0 21.756 13.993 40.172 33.405 46.69 2.427.49 3.316-1.059 3.316-2.362 0-1.141-.08-5.052-.08-9.127-13.59 2.934-16.42-5.867-16.42-5.867-2.184-5.704-5.42-7.17-5.42-7.17-4.448-3.015.324-3.015.324-3.015 4.934.326 7.523 5.052 7.523 5.052 4.367 7.496 11.404 5.378 14.235 4.074.404-3.178 1.699-5.378 3.074-6.6-10.839-1.141-22.243-5.378-22.243-24.283 0-5.378 1.94-9.778 5.014-13.2-.485-1.222-2.184-6.275.486-13.038 0 0 4.125-1.304 13.426 5.052a46.97 46.97 0 0 1 12.214-1.63c4.125 0 8.33.571 12.213 1.63 9.302-6.356 13.427-5.052 13.427-5.052 2.67 6.763.97 11.816.485 13.038 3.155 3.422 5.015 7.822 5.015 13.2 0 18.905-11.404 23.06-22.324 24.283 1.78 1.548 3.316 4.481 3.316 9.126 0 6.6-.08 11.897-.08 13.526 0 1.304.89 2.853 3.316 2.364 19.412-6.52 33.405-24.935 33.405-46.691C97.707 22 75.788 0 48.854 0z" fill="#e6edf3" opacity=".6"/>
+    </svg>
+  </div>
+  <p>Aula de <strong>Git &amp; GitHub</strong> — Clonagem de Repositório</p>
+  <p style="margin-top:.5rem">Git e o logo do Git são marcas registradas de <strong>Software Freedom Conservancy</strong>. GitHub é marca registrada de <strong>GitHub, Inc.</strong></p>
+</footer>
+
+</body>
+</html>
